@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class FilmController extends Controller
@@ -12,7 +13,7 @@ class FilmController extends Controller
      */
     public static function readFilms(): array
     {
-        $films = Storage::json('/public/films.json');
+        $films = json_decode(Storage::disk('public')->get('films.json'), true);
         return $films;
     }
     /**
@@ -149,6 +150,60 @@ class FilmController extends Controller
 
         $countFilms = count($films);
 
-        return view("films.count", ["count" => $countFilms, "title" => $title]);
+        return view("films.count", ["counter" => $countFilms, "title" => $title]);
+    }
+
+    public function createFilm(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string',
+            'age' => 'required|integer',
+            'genre' => 'required|string',
+            'country' => 'required|string',
+            'duration' => 'required|integer|min:1',
+            'image' => 'required|url',
+        ]);
+
+        $name = $request->input('name');
+        $age = $request->input('age');
+        $genre = $request->get('genre');
+        $country = $request->input('country');
+        $duration = $request->input('duration');
+        $image = $request->input('image');
+
+        if ($this->isFilm($name)) {
+            return view('welcome', ['error' => 'Ya existe una película con ese nombre.']);
+        }
+
+        $filmJson = [
+            'name' => $name,
+            'year' => $age,
+            'genre' => $genre,
+            'country' => $country,
+            'duration' => $duration,
+            'img_url' => $image,
+        ];
+
+        $films = FilmController::readFilms();
+
+        $films[] = $filmJson;
+
+        Storage::disk('public')->put('films.json', json_encode($films, JSON_PRETTY_PRINT));
+
+        return $this->listFilms();
+    }
+
+    public function isFilm(string $name): bool
+    {
+
+        $films = FilmController::readFilms();
+
+        foreach ($films as $film) {
+            if ((!is_null($name)) && strtolower($film['name']) == strtolower($name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

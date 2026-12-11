@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FilmController;
 use App\Http\Middleware\ValidateYear;
+use App\Http\Middleware\ValidateUrl;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,5 +30,12 @@ Route::middleware('year')->group(function () {
         Route::get('filmsByGenre/{genre?}', [FilmController::class, "filmByGenre"])->name('listFilmsByGenre');
         Route::get('sortFilmsYear', [FilmController::class, "sortFilmsYear"])->name('listSortFilmsYear');
         Route::get('countFilm', [FilmController::class, "countFilm"])->name('countFilm');
+    });
+});
+
+Route::middleware('url')->group(function () {
+    Route::group(['prefix' => 'filmin'], function () {
+        // Routes included with prefix "filmout"  
+        Route::post('film/', [FilmController::class, "createFilm"])->name('film');
     });
 });
